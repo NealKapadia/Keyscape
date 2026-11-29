@@ -1,9 +1,8 @@
 'use client'
 
 import * as THREE from 'three';
-
 import { useEffect, useRef } from "react";
-
+import {loadPiano} from "./pianoLoader";
 function Three() {
   const refContainer = useRef(null);
   useEffect(() => {
@@ -17,19 +16,22 @@ function Three() {
     refContainer.current && refContainer.current.appendChild( renderer.domElement );
 
     //three.js stuff
-    var geometry = new THREE.BoxGeometry(1, 1, 1);
-    var material = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
-    var cube = new THREE.Mesh(geometry, material);
-    scene.add(cube);
+    var material1 = new THREE.MeshBasicMaterial({ color: 0x964B00 });
+    var black = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    var white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    var piano;
+    try {
+      piano = loadPiano(scene,material1,black,white);
+    } catch (error) {
+      console.error('Error loading GLB:', error);
+    }
     camera.position.z = 5;
     var animate = function () {
       requestAnimationFrame(animate);
-      cube.rotation.x += 0.01;
-      cube.rotation.y += 0.01;
       renderer.render(scene, camera);
     };
 
-    var movement_speed = 0.1;
+    var movement_speed = 2;
     document.addEventListener('keydown', function(event) {
       console.log('Key pressed: ' + event.key);
       if (event.key == 'W') {
