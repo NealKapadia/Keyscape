@@ -1,8 +1,8 @@
 'use client'
-
 import * as THREE from 'three';
-import { useEffect, useRef } from "react";
-import {loadPiano} from "./pianoLoader";
+import { act, useEffect, useRef } from "react";
+import {loadPiano, actuateKey} from "./pianoLoader";
+
 function Three() {
   const refContainer = useRef(null);
   useEffect(() => {
@@ -14,14 +14,15 @@ function Three() {
     // document.body.appendChild( renderer.domElement );
     // use ref as a mount point of the Three.js scene instead of the document.body
     refContainer.current && refContainer.current.appendChild( renderer.domElement );
-
+    const listener = new THREE.AudioListener();
+    camera.add( listener );
     //three.js stuff
     var material1 = new THREE.MeshBasicMaterial({ color: 0x964B00 });
     var black = new THREE.MeshBasicMaterial({ color: 0x000000 });
     var white = new THREE.MeshBasicMaterial({ color: 0xffffff });
     var piano;
     try {
-      piano = loadPiano(scene,material1,black,white);
+      piano = loadPiano(scene,listener,material1,black,white);
     } catch (error) {
       console.error('Error loading GLB:', error);
     }
@@ -31,7 +32,7 @@ function Three() {
       renderer.render(scene, camera);
     };
 
-    var movement_speed = 2;
+    var movement_speed = 0.1;
     document.addEventListener('keydown', function(event) {
       console.log('Key pressed: ' + event.key);
       if (event.key == 'W') {
@@ -45,9 +46,53 @@ function Three() {
       }
       else if (event.key == 'D') {
         camera.position.x += movement_speed;
+      }else
+      if (event.key == 'a'){
+        actuateKey("A4",piano.keys)
+      }else
+      if (event.key == 'w'){
+        actuateKey("A#4",piano.keys) 
+      }else
+      if (event.key == 's'){
+        actuateKey("B4",piano.keys)
+      }else
+      if (event.key == 'd'){
+        actuateKey("C5",piano.keys)
+      }else
+      if (event.key == 'r'){
+        actuateKey("C#5",piano.keys) 
+      }else
+      if (event.key == 'f'){
+        actuateKey("D5",piano.keys)
+      }else
+      if (event.key == 't'){
+        actuateKey("D#5",piano.keys) 
+      }else
+      if (event.key == 'g'){
+        actuateKey("E5",piano.keys) 
+      }else
+      if (event.key == 'h'){
+        actuateKey("F5",piano.keys) 
+      }else
+      if (event.key == 'u'){
+        actuateKey("F#5",piano.keys) 
+      }else
+      if (event.key == 'j'){
+        actuateKey("G5",piano.keys) 
+      }else
+      if (event.key == 'i'){
+        actuateKey("G#5",piano.keys) 
+      }else
+      if (event.key == 'k'){
+        actuateKey("A5",piano.keys) 
+      }else
+      if (event.key == 'o'){
+        actuateKey("A#5",piano.keys) 
+      }else
+      if (event.key == 'l'){
+        actuateKey("B5",piano.keys) 
       }
     });
-
     //start animation loop
     animate();
 
