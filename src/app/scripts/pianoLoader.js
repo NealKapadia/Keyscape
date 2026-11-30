@@ -1,19 +1,23 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {loadAudio} from "./audioLoader";
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+export const actuated = new Map();
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// Example: crease angle of 40 degrees
+const creaseAngle = THREE.MathUtils.degToRad(50);
 
 export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMat)
 {
     const pianoObj = {"scene":null,"body":null,"keys":new Map(), "audioSrc":null}
     const gltfLoader = new GLTFLoader();
-    await gltfLoader.load("/Piano.glb", (gltf) => {
+    await gltfLoader.load("/models/Piano.glb", (gltf) => {
     pianoObj.scene = gltf.scene;
     pianoObj.scene.traverse( function (child) {
       if (child.isMesh) 
       {
         if (child.name == "PianoBody"){
+            child.geometry = toCreasedNormals(child.geometry, creaseAngle);
             child.material = pianoMat;
             pianoObj.body = child;
         } else {
@@ -36,16 +40,11 @@ export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMa
     return pianoObj;
 }
 
-export function actuateKey(keyName, piano, listener){
-  console.log(piano);
+export function actuateKey(keyName, piano){
+  if (actuated.has(keyName)&&actuated.get(keyName).active)
+    return
   window.dispatchEvent(new CustomEvent('piano-key', { detail: { note: keyName } }));
-  piano.keys.get(keyName).rotateZ(-Math.PI/26)
-  realign(piano.keys.get(keyName));
+  actuated.set(keyName,{mesh:piano.keys.get(keyName),threshold:-Math.PI/26, active:true});
   piano.audioSrc.stop(keyName);
-  piano.audioSrc.start({ note: keyName, duration: 0.4, volume: 127, velocity:100});
-}
-
-async function realign(key){
-  await wait(500); 
-  key.rotateZ(Math.PI/26)
+  piano.audioSrc.start({ note: keyName, duration: 100, volume: 127, velocity:100});
 }

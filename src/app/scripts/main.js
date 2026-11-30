@@ -1,11 +1,33 @@
 'use client'
 import * as THREE from 'three';
 import { act, useEffect, useRef } from "react";
-import {loadPiano, actuateKey} from "./pianoLoader";
+import {loadPiano, actuateKey, actuated} from "./pianoLoader";
 import { loadScene } from "./sceneLoader";
 import { createEffects } from "./effects";
 import { createEnvironments } from "./environments";
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+export const sustain = {setting:"inactiveDuration", activeDuration:100, inactiveDuration:100}
+
+
+const keybind = new Map();
+keybind.set("KeyA",["A",-1]);
+keybind.set("KeyW",["A#",-1]);
+keybind.set("KeyS",["B",-1]);
+keybind.set("KeyD",["C",0]);
+keybind.set("KeyR",["C#",0]);
+keybind.set("KeyF",["D",0]);
+keybind.set("KeyT",["D#",0]);
+keybind.set("KeyG",["E",0]);
+keybind.set("KeyH",["F",0]);
+keybind.set("KeyU",["F#",0]);
+keybind.set("KeyJ",["G",0]);
+keybind.set("KeyI",["G#",0]);
+keybind.set("KeyK",["A",0]);
+keybind.set("KeyO",["A#",0]);
+keybind.set("KeyL",["B",0]);
+keybind.set("Semicolon",["C",+1]);
+
+const timer = new THREE.Timer();
 
 function Three() {
   const refContainer = useRef(null);
@@ -30,12 +52,12 @@ function Three() {
     const listener = new THREE.AudioListener();
     camera.add( listener );
     //three.js stuff
-    var material1 = new THREE.MeshStandardMaterial({ color: 0x3a1d0a, roughness: 0.3, metalness: 0.1 });
+    var body = new THREE.MeshStandardMaterial({ color: 0x3a1d0a, roughness: 0.3, metalness: 0.1 });
     var black = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 });
     var white = new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.5 });
     var piano;
     try {
-      loadPiano(scene,listener,material1,black,white).then((value) => {piano = value;});
+      loadPiano(scene,listener,body,black,white).then((value) => {piano = value;});
     } catch (error) {
       console.error('Error loading GLB:', error);
     }
@@ -46,91 +68,68 @@ function Three() {
     var effects = createEffects(scene, camera, renderer, () => piano);
     var env = createEnvironments(scene, renderer, camera, controls);
     var animationId;
-    var animate = function () {
+
+    var animate = function (timestamp) {
       animationId = requestAnimationFrame(animate);
+      timer.update(timestamp);
       controls.update();
       effects.render();
+      actuated.forEach((key,keyName) => {
+        if (key.active){
+          key.mesh.rotateZ(-timer.getDelta()*2);
+          if (key.mesh.rotation.z<key.threshold){
+            key.mesh.rotation.z = key.threshold;
+          }
+        }else{
+          if (sustain.setting == "inactiveDuration"){
+            piano.audioSrc.stop(keyName);
+          }
+          key.mesh.rotateZ(timer.getDelta());
+          if (key.mesh.rotation.z>0){
+            key.mesh.rotation.z = 0;
+            actuated.delete(keyName);
+          }
+        }
+      });
     };
 
-    var movement_speed = 0.1;
     var octave = 5
-    var onKeyDown = function(event) {
-      if (event.repeat && !['W', 'A', 'S', 'D'].includes(event.key)) return;
-      console.log('Key pressed: ' + event.key);
-      if (event.key == 'W') {
-        camera.position.z -= movement_speed;
-      }
-      else if (event.key == 'A') {
-        camera.position.x -= movement_speed;
-      }
-      else if (event.key == 'S') {
-        camera.position.z += movement_speed;
-      }
-      else if (event.key == 'D') {
-        camera.position.x += movement_speed;
-      }else
-      if (event.key == 'a'){
-        actuateKey("A"+(octave-1),piano,listener)
-      }else
-      if (event.key == 'w'){
-        actuateKey("A#"+(octave-1),piano,listener) 
-      }else
-      if (event.key == 's'){
-        actuateKey("B"+(octave-1),piano,listener)
-      }else
-      if (event.key == 'd'){
-        actuateKey("C"+(octave),piano,listener)
-      }else
-      if (event.key == 'r'){
-        actuateKey("C#"+(octave),piano,listener) 
-      }else
-      if (event.key == 'f'){
-        actuateKey("D"+(octave),piano,listener)
-      }else
-      if (event.key == 't'){
-        actuateKey("D#"+(octave),piano,listener) 
-      }else
-      if (event.key == 'g'){
-        actuateKey("E"+(octave),piano,listener) 
-      }else
-      if (event.key == 'h'){
-        actuateKey("F"+(octave),piano,listener) 
-      }else
-      if (event.key == 'u'){
-        actuateKey("F#"+(octave),piano,listener) 
-      }else
-      if (event.key == 'j'){
-        actuateKey("G"+(octave),piano,listener) 
-      }else
-      if (event.key == 'i'){
-        actuateKey("G#"+(octave),piano,listener) 
-      }else
-      if (event.key == 'k'){
-        actuateKey("A"+(octave),piano,listener) 
-      }else
-      if (event.key == 'o'){
-        actuateKey("A#"+(octave),piano,listener) 
-      }else
-      if (event.key == 'l'){
-        actuateKey("B"+(octave),piano,listener) 
-      }
-      if (event.key == ';'){
-        actuateKey("C"+(octave+1),piano,listener) 
-      }
-      if (event.key == "ArrowRight"){
+    window.addEventListener('keydown', (e) => {
+      if (e.key == " "){
+        sustain.setting="activeDuration";
+      } 
+      if(e.key == "ArrowRight"){
         octave++;
         octave = octave>7? 7:octave;
-        console.log(octave);
         effects.setOctave(octave);
-      }
-      if (event.key == "ArrowLeft"){
+        actuated.forEach((key, keyName) => {
+          key.active=false
+        });
+      } 
+      if (e.key == "ArrowLeft"){
         octave--;
         octave = octave<1? 1:octave;
-        console.log(octave);
         effects.setOctave(octave);
+        actuated.forEach((key, keyName) => {
+          key.active=false
+        });
       }
-    };
-    document.addEventListener('keydown', onKeyDown);
+      if (keybind.has(e.code))
+        actuateKey(keybind.get(e.code)[0]+(octave+keybind.get(e.code)[1]),piano)
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key == " "){
+        sustain.setting="inactiveDuration";
+        piano.keys.forEach((key, keyName) => {
+          if(!(actuated.has(keyName) && actuated.get(keyName).active))
+            piano.audioSrc.stop(keyName);
+      });
+      } 
+      if (keybind.has(e.code))
+        actuated.get(keybind.get(e.code)[0]+(octave+keybind.get(e.code)[1])).active=false;
+    });
+
     //start animation loop
     animate();
 

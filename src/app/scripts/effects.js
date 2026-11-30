@@ -7,14 +7,14 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const FOG_DENSITY = 0.018;
-const BLOOM = { strength: 0.7, radius: 0.4, threshold: 1.0 };
+const BLOOM = { strength: 0.0, radius: 0.4, threshold: 1.0 };
 const KEY_GLOW = 4;
 const NEON_BASE = 2, NEON_FLASH = 4;
 const TRAIL_SPEED = 1.2;
 const TRAIL_LIFE = 2.5;
 const NOTE_HOLD = 0.4;
-const TRAIL_DECAY = 0.9;
-const GRAY_WHITE = new THREE.Color(0x5a5a5a);
+const TRAIL_DECAY = 0.8;
+const GRAY_WHITE = new THREE.Color(0x7a7a7a);
 const GRAY_BLACK = new THREE.Color(0x3a3a3a);
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
