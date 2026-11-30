@@ -1,4 +1,3 @@
-// Fullscreen quad vertex shader (used by the trail prepass and composite)
 varying vec2 vUv;
 
 void main() {

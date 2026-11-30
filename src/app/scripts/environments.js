@@ -1,16 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// Press 1 for the autumn forest (default), 2 for the cyberpunk city.
-// The forest is a skybox sphere that follows the camera (like the A5 skybox),
-// so the pianist is always surrounded by it.
-// Playing notes shakes leaves loose from the trees.
-
-// ---------- Tuning knobs ----------
-const SKY_RADIUS = 400;       // must stay inside the camera's far plane (1000)
+const SKY_RADIUS = 400;
 const FOREST_MAX_ZOOM_OUT = 18;
 const LEAVES_PER_NOTE = 6;
-const AMBIENT_LEAF_EVERY = 0.4; // seconds between leaves that fall on their own
+const AMBIENT_LEAF_EVERY = 0.4;
 const MAX_LEAVES = 500;
 const LEAF_COLORS = [0xd9541e, 0xe8a33d, 0xb8321f, 0xf2c14e, 0x8c4a1c].map((c) => new THREE.Color(c));
 
@@ -19,7 +13,7 @@ const MODES = {
     hemiSky: new THREE.Color(0xfff1dd), hemiGround: new THREE.Color(0x4a3b2a), hemiIntensity: 1.2,
     fogColor: new THREE.Color(0x8a7a66), fogDensity: 0.004, background: new THREE.Color(0x8a7a66),
   },
-  city: { // filled in from the scene main.js builds
+  city: {
     hemiSky: null, hemiGround: null, hemiIntensity: null, fogColor: null, fogDensity: null, background: null,
   },
 };
@@ -42,7 +36,6 @@ export function createEnvironments(scene, renderer, camera, controls) {
   let skyLoading = null;
   let hemiFlash = 0;
 
-  // ----- Remember the city look so we can switch back to it -----
   let hemi = null;
   scene.traverse((o) => { if (o.isHemisphereLight && !hemi) hemi = o; });
   const c = MODES.city;
@@ -50,7 +43,6 @@ export function createEnvironments(scene, renderer, camera, controls) {
   if (scene.fog) { c.fogColor = scene.fog.color.clone(); c.fogDensity = scene.fog.density; }
   if (scene.background && scene.background.isColor) c.background = scene.background.clone();
 
-  // ----- Label: active scene in bold -----
   const hint = document.createElement('div');
   Object.assign(hint.style, {
     position: 'fixed', top: '12px', right: '12px', padding: '6px 10px',
@@ -63,25 +55,6 @@ export function createEnvironments(scene, renderer, camera, controls) {
     hint.innerHTML = `${item(1, 'Forest', 'forest')} &nbsp; ${item(2, 'City', 'city')}`;
   };
 
-  // ----- Soft contact shadow so the piano sits on the forest floor -----
-  const shadowTex = canvasTexture((g) => {
-    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, 'rgba(0,0,0,0.55)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, 64, 64);
-  });
-  const contactShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })
-  );
-  contactShadow.rotation.x = -Math.PI / 2;
-  contactShadow.position.y = 0.01;
-  contactShadow.scale.set(3, 2.4, 1);
-  contactShadow.visible = false;
-  scene.add(contactShadow);
-
-  // ----- Falling leaves -----
   const leafTex = canvasTexture((g) => {
     g.fillStyle = '#fff';
     g.beginPath(); g.ellipse(32, 32, 14, 28, 0, 0, Math.PI * 2); g.fill();
@@ -98,7 +71,7 @@ export function createEnvironments(scene, renderer, camera, controls) {
   scene.add(leafMesh);
 
   const leaves = Array.from({ length: MAX_LEAVES }, () => ({
-    alive: false, landed: false, age: 0, landedAge: 0, phase: 0,
+    alive: false, age: 0, phase: 0,
     pos: new THREE.Vector3(), vel: new THREE.Vector3(), rot: new THREE.Euler(), spin: new THREE.Vector3(),
   }));
   const dummy = new THREE.Object3D();
@@ -110,7 +83,7 @@ export function createEnvironments(scene, renderer, camera, controls) {
   function spawnLeaf(spread, tint) {
     const i = nextLeaf; nextLeaf = (nextLeaf + 1) % MAX_LEAVES;
     const L = leaves[i];
-    L.alive = true; L.landed = false; L.age = 0; L.landedAge = 0; L.phase = rand(0, 6.28);
+    L.alive = true; L.age = 0; L.phase = rand(0, 6.28);
     L.pos.set(rand(-spread, spread), rand(3.5, 6), rand(-spread, spread));
     L.vel.set(rand(-0.3, 0.3), -rand(0.2, 0.5), rand(-0.3, 0.3));
     L.rot.set(rand(0, 6.28), rand(0, 6.28), rand(0, 6.28));
@@ -121,7 +94,6 @@ export function createEnvironments(scene, renderer, camera, controls) {
     leafMesh.instanceColor.needsUpdate = true;
   }
 
-  // Each note shakes a few leaves loose above the piano, tinted by the note's color
   function onPianoKey(e) {
     if (mode !== 'forest') return;
     const midi = noteMidi(e.detail.note);
@@ -133,7 +105,6 @@ export function createEnvironments(scene, renderer, camera, controls) {
 
   let last = performance.now();
   let ambientTimer = 0;
-  // Runs every frame while the leaves are drawn, so main.js needs no extra hook
   leafMesh.onBeforeRender = () => {
     const now = performance.now();
     const dt = Math.min((now - last) / 1000, 0.1);
@@ -151,14 +122,11 @@ export function createEnvironments(scene, renderer, camera, controls) {
       if (!L.alive) continue;
       L.age += dt;
       let scale = 1;
-      if (!L.landed) {
-        L.pos.addScaledVector(L.vel, dt);
-        L.pos.x += Math.sin(L.age * 3 + L.phase) * 0.4 * dt; // flutter
-        L.rot.x += L.spin.x * dt; L.rot.y += L.spin.y * dt; L.rot.z += L.spin.z * dt;
-        // No ground in the forest skybox, so leaves shrink away as they drop below the piano
-        if (L.pos.y < 0) scale = Math.max(0, 1 + L.pos.y);
-        if (scale === 0) { L.alive = false; leafMesh.setMatrixAt(i, hidden); continue; }
-      }
+      L.pos.addScaledVector(L.vel, dt);
+      L.pos.x += Math.sin(L.age * 3 + L.phase) * 0.4 * dt;
+      L.rot.x += L.spin.x * dt; L.rot.y += L.spin.y * dt; L.rot.z += L.spin.z * dt;
+      if (L.pos.y < 0) scale = Math.max(0, 1 + L.pos.y);
+      if (scale === 0) { L.alive = false; leafMesh.setMatrixAt(i, hidden); continue; }
       dummy.position.copy(L.pos);
       dummy.rotation.copy(L.rot);
       dummy.scale.setScalar(scale);
@@ -168,26 +136,20 @@ export function createEnvironments(scene, renderer, camera, controls) {
     leafMesh.instanceMatrix.needsUpdate = true;
   };
 
-  // ----- Forest skybox: the GLB's sphere, kept centered on the camera -----
   function loadSky() {
     if (skyLoading) return skyLoading;
     const loader = new GLTFLoader();
-    // The skybox file uses an old material extension three.js dropped. We replace
-    // its material anyway, so register an empty handler to silence the warning.
     loader.register(() => ({ name: 'KHR_materials_pbrSpecularGlossiness' }));
     skyLoading = loader.loadAsync('/models/skybox_autumn_forest.glb').then((gltf) => {
       let src = null;
       gltf.scene.traverse((o) => {
         if (!o.isMesh) return;
-        // The file uses an old material type three.js no longer reads, so
-        // swap in an unlit material that just shows the panorama image.
         src = o.material.emissiveMap || o.material.map;
         o.material = new THREE.MeshBasicMaterial({
           map: src, side: THREE.DoubleSide, fog: false, depthWrite: false, toneMapped: false,
         });
         o.renderOrder = -1;
         o.frustumCulled = false;
-        // Keep the sphere centered on whichever camera is drawing it
         o.onBeforeRender = (r, s, cam) => {
           sky.position.copy(cam.position);
           sky.updateMatrixWorld(true);
@@ -197,21 +159,16 @@ export function createEnvironments(scene, renderer, camera, controls) {
 
       sky = new THREE.Group();
       sky.add(gltf.scene);
-      // The file has its own built-in scale (radius 500), so measure it and
-      // resize it to SKY_RADIUS, otherwise it lands past the camera's far plane
       const radius = new THREE.Box3().setFromObject(gltf.scene).getSize(new THREE.Vector3()).x / 2;
       sky.scale.setScalar(SKY_RADIUS / radius);
       sky.visible = false;
       scene.add(sky);
 
-      // glTF images are stored upside down compared to a normal panorama,
-      // so flip a copy before using it for lighting
       const pano = src.clone();
       pano.flipY = true;
       pano.mapping = THREE.EquirectangularReflectionMapping;
       pano.needsUpdate = true;
 
-      // Same image lights and reflects on the piano (image-based lighting, like A5)
       const pmrem = new THREE.PMREMGenerator(renderer);
       skyEnvMap = pmrem.fromEquirectangular(pano).texture;
       pmrem.dispose();
@@ -227,8 +184,7 @@ export function createEnvironments(scene, renderer, camera, controls) {
       if (city.ground) city.ground.visible = !forest;
     }
     if (sky) sky.visible = forest;
-    contactShadow.visible = false; // only useful with a visible ground
-    leafMesh.visible = forest;
+      leafMesh.visible = forest;
     scene.environment = forest ? skyEnvMap : null;
     if (hemi && m.hemiSky) {
       hemi.color.copy(m.hemiSky); hemi.groundColor.copy(m.hemiGround); hemi.intensity = m.hemiIntensity;
@@ -259,7 +215,7 @@ export function createEnvironments(scene, renderer, camera, controls) {
   };
   window.addEventListener('keydown', onKeyDown);
 
-  set(mode); // start loading the default scene right away
+  set(mode);
 
   return {
     set,
@@ -270,7 +226,7 @@ export function createEnvironments(scene, renderer, camera, controls) {
       window.removeEventListener('piano-key', onPianoKey);
       hint.remove();
       if (skyEnvMap) skyEnvMap.dispose();
-      leafTex.dispose(); shadowTex.dispose();
+      leafTex.dispose();
     },
   };
 }

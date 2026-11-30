@@ -43,9 +43,7 @@ function Three() {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0.8, 0);
     controls.enableDamping = true;
-    // Volumetric lights, key glow, note trails, octave graying, bloom (see effects.js)
     var effects = createEffects(scene, camera, renderer, () => piano);
-    // Scene switcher: 1 = autumn forest (default), 2 = city (see environments.js)
     var env = createEnvironments(scene, renderer, camera, controls);
     var animationId;
     var animate = function () {
@@ -57,7 +55,7 @@ function Three() {
     var movement_speed = 0.1;
     var octave = 5
     var onKeyDown = function(event) {
-      if (event.repeat && !['W', 'A', 'S', 'D'].includes(event.key)) return; // holding a key shouldn't retrigger it
+      if (event.repeat && !['W', 'A', 'S', 'D'].includes(event.key)) return;
       console.log('Key pressed: ' + event.key);
       if (event.key == 'W') {
         camera.position.z -= movement_speed;
@@ -136,7 +134,6 @@ function Three() {
     //start animation loop
     animate();
 
-    // Cleanup: React runs this effect twice in dev mode, so undo everything
     return () => {
       cancelAnimationFrame(animationId);
       document.removeEventListener('keydown', onKeyDown);

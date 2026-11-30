@@ -1,6 +1,5 @@
-// Final pass: add the accumulated note trails on top of the rendered scene
-uniform sampler2D tDiffuse;   // the scene (filled in by ShaderPass)
-uniform sampler2D tTrails;    // output of the trail prepass
+uniform sampler2D tDiffuse;
+uniform sampler2D tTrails;
 uniform float strength;
 varying vec2 vUv;
 

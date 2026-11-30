@@ -28,7 +28,6 @@ export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMa
     });
     loadAudio(pianoObj,listener);
     pianoObj.scene.rotateY(-Math.PI / 2);
-    // Stand the piano on the ground at the origin, in front of the city
     const box = new THREE.Box3().setFromObject(pianoObj.scene);
     const center = box.getCenter(new THREE.Vector3());
     pianoObj.scene.position.set(-center.x, -box.min.y, -center.z);
@@ -39,7 +38,7 @@ export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMa
 
 export function actuateKey(keyName, piano, listener){
   console.log(piano);
-  window.dispatchEvent(new CustomEvent('piano-key', { detail: { note: keyName } })); // effects.js listens for this
+  window.dispatchEvent(new CustomEvent('piano-key', { detail: { note: keyName } }));
   piano.keys.get(keyName).rotateZ(-Math.PI/26)
   realign(piano.keys.get(keyName));
   piano.audioSrc.stop(keyName);
