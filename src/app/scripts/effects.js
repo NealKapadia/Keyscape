@@ -5,6 +5,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { actuated } from './pianoLoader';
 
 const FOG_DENSITY = 0.018;
 const BLOOM = { strength: 0.7, radius: 0.4, threshold: 1.0 };
@@ -14,7 +15,6 @@ const KEY_GLOW = 4;
 const NEON_BASE = 2, NEON_FLASH = 4;
 const TRAIL_SPEED = 1.2;
 const TRAIL_LIFE = 2.5;
-const NOTE_HOLD = 0.4;
 const TRAIL_DECAY = 0.9;
 const GRAY_WHITE = new THREE.Color(0x5a5a5a);
 const GRAY_BLACK = new THREE.Color(0x3a3a3a);
@@ -78,7 +78,7 @@ export function createEffects(scene, camera, renderer, getPiano) {
   trailGeo.translate(0, 0.5, 0);
   const trails = [];
 
-  function spawnTrail(k, color) {
+  function spawnTrail(k, color, note) {
     const box = new THREE.Box3().setFromObject(k.mesh);
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
@@ -91,7 +91,7 @@ export function createEffects(scene, camera, renderer, getPiano) {
     mesh.position.set(center.x, box.max.y, center.z);
     mesh.scale.set(w, 0.001, w);
     trailScene.add(mesh);
-    trails.push({ mesh, age: 0, baseY: box.max.y });
+    trails.push({ mesh, note, held: true, height: 0, rise: 0, fade: 0, baseY: box.max.y });
   }
 
   function onPianoKey(e) {
@@ -102,7 +102,7 @@ export function createEffects(scene, camera, renderer, getPiano) {
     if (fromMouse !== showAll) { showAll = fromMouse; if (keysReady) applyOctave(); }
     const color = noteColor(midi);
     const k = keyFx.get(note);
-    if (k) { k.glow = 1; k.color.copy(color); spawnTrail(k, color); }
+    if (k) { k.glow = 1; k.color.copy(color); spawnTrail(k, color, note); }
     neonFlash = 1; neonColor.copy(color);
   }
   window.addEventListener('piano-key', onPianoKey);
@@ -163,11 +163,17 @@ export function createEffects(scene, camera, renderer, getPiano) {
 
     for (let i = trails.length - 1; i >= 0; i--) {
       const t = trails[i];
-      t.age += dt;
-      t.mesh.scale.y = Math.max(Math.min(t.age, NOTE_HOLD) * TRAIL_SPEED, 0.001);
-      t.mesh.position.y = t.baseY + Math.max(0, t.age - NOTE_HOLD) * TRAIL_SPEED;
-      t.mesh.material.opacity = 1 - t.age / TRAIL_LIFE;
-      if (t.age >= TRAIL_LIFE) {
+      if (t.held && !(actuated.has(t.note) && actuated.get(t.note).active)) t.held = false;
+      if (t.held) {
+        t.height += TRAIL_SPEED * dt;
+      } else {
+        t.rise += TRAIL_SPEED * dt;
+        t.fade += dt;
+      }
+      t.mesh.scale.y = Math.max(t.height, 0.001);
+      t.mesh.position.y = t.baseY + t.rise;
+      t.mesh.material.opacity = 1 - t.fade / TRAIL_LIFE;
+      if (t.fade >= TRAIL_LIFE) {
         trailScene.remove(t.mesh);
         t.mesh.material.dispose();
         trails.splice(i, 1);

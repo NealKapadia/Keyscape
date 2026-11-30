@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { actuateKey } from './pianoLoader';
+import { actuateKey, actuated } from './pianoLoader';
 
 export function createMouse(renderer, camera, controls, getPiano, listener, effects) {
   const el = renderer.domElement;
@@ -22,7 +22,11 @@ export function createMouse(renderer, camera, controls, getPiano, listener, effe
   function play(name) {
     const piano = getPiano();
     if (!piano || !piano.audioSrc) return;
-    actuateKey(name, piano, listener, 'mouse');
+    actuateKey(name, piano, 'mouse');
+  }
+
+  function release(name) {
+    if (actuated.has(name)) actuated.get(name).active = false;
   }
 
   function hover(name) {
@@ -45,6 +49,7 @@ export function createMouse(renderer, camera, controls, getPiano, listener, effe
   function onMove(e) {
     const name = keyAt(e);
     if (active.has(e.pointerId) && name && name !== active.get(e.pointerId)) {
+      release(active.get(e.pointerId));
       active.set(e.pointerId, name);
       play(name);
     }
@@ -52,7 +57,9 @@ export function createMouse(renderer, camera, controls, getPiano, listener, effe
   }
 
   function onUp(e) {
-    if (!active.delete(e.pointerId)) return;
+    if (!active.has(e.pointerId)) return;
+    release(active.get(e.pointerId));
+    active.delete(e.pointerId);
     if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
     if (active.size === 0) controls.enabled = true;
     if (e.pointerType !== 'mouse') hover(null);

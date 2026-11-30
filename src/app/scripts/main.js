@@ -96,7 +96,7 @@ function Three() {
     };
 
     var octave = 5
-    window.addEventListener('keydown', (e) => {
+    var onKeyDown = (e) => {
       if (e.key == " "){
         sustain.setting="activeDuration";
       } 
@@ -116,28 +116,31 @@ function Three() {
           key.active=false
         });
       }
-      if (keybind.has(e.code))
+      if (keybind.has(e.code) && piano && piano.audioSrc)
         actuateKey(keybind.get(e.code)[0]+(octave+keybind.get(e.code)[1]),piano)
-    });
+    };
+    window.addEventListener('keydown', onKeyDown);
 
-    window.addEventListener('keyup', (e) => {
-      if (e.key == " "){
+    var onKeyUp = (e) => {
+      if (e.key == " " && piano && piano.audioSrc){
         sustain.setting="inactiveDuration";
         piano.keys.forEach((key, keyName) => {
           if(!(actuated.has(keyName) && actuated.get(keyName).active))
             piano.audioSrc.stop(keyName);
       });
       } 
-      if (keybind.has(e.code))
+      if (keybind.has(e.code) && actuated.has(keybind.get(e.code)[0]+(octave+keybind.get(e.code)[1])))
         actuated.get(keybind.get(e.code)[0]+(octave+keybind.get(e.code)[1])).active=false;
-    });
+    };
+    window.addEventListener('keyup', onKeyUp);
 
     //start animation loop
     animate();
 
     return () => {
       cancelAnimationFrame(animationId);
-      document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
       controls.dispose();
       effects.dispose();
       env.dispose();

@@ -40,10 +40,10 @@ export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMa
     return pianoObj;
 }
 
-export function actuateKey(keyName, piano){
+export function actuateKey(keyName, piano, source = 'keyboard'){
   if (actuated.has(keyName)&&actuated.get(keyName).active)
     return
-  window.dispatchEvent(new CustomEvent('piano-key', { detail: { note: keyName } }));
+  window.dispatchEvent(new CustomEvent('piano-key', { detail: { note: keyName, source } }));
   actuated.set(keyName,{mesh:piano.keys.get(keyName),threshold:-Math.PI/26, active:true});
   piano.audioSrc.stop(keyName);
   piano.audioSrc.start({ note: keyName, duration: 100, volume: 127, velocity:100});
