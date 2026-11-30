@@ -36,9 +36,9 @@ export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMa
     return pianoObj;
 }
 
-export function actuateKey(keyName, piano, listener){
+export function actuateKey(keyName, piano, listener, source = 'keyboard'){
   console.log(piano);
-  window.dispatchEvent(new CustomEvent('piano-key', { detail: { note: keyName } }));
+  window.dispatchEvent(new CustomEvent('piano-key', { detail: { note: keyName, source } }));
   piano.keys.get(keyName).rotateZ(-Math.PI/26)
   realign(piano.keys.get(keyName));
   piano.audioSrc.stop(keyName);

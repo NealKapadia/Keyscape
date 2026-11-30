@@ -8,6 +8,8 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const FOG_DENSITY = 0.018;
 const BLOOM = { strength: 0.7, radius: 0.4, threshold: 1.0 };
+const HOVER_GLOW = 0.35;
+const HOVER_COLOR = new THREE.Color(0x9fd8ff);
 const KEY_GLOW = 4;
 const NEON_BASE = 2, NEON_FLASH = 4;
 const TRAIL_SPEED = 1.2;
@@ -36,6 +38,8 @@ export function createEffects(scene, camera, renderer, getPiano) {
   let disposed = false;
   let ready = false;
   let octave = 5;
+  let showAll = false;
+  let hovered = null;
   let last = performance.now();
 
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -60,7 +64,7 @@ export function createEffects(scene, camera, renderer, getPiano) {
     const lo = noteToMidi('A' + (octave - 1));
     const hi = noteToMidi('C' + (octave + 1));
     for (const k of keyFx.values()) {
-      const inRange = k.midi >= lo && k.midi <= hi;
+      const inRange = showAll || (k.midi >= lo && k.midi <= hi);
       k.mesh.material.color.copy(inRange ? k.base : (k.black ? GRAY_BLACK : GRAY_WHITE));
     }
   }
@@ -94,6 +98,8 @@ export function createEffects(scene, camera, renderer, getPiano) {
     const note = e.detail.note;
     const midi = noteToMidi(note);
     if (midi < 0) return;
+    const fromMouse = e.detail.source === 'mouse';
+    if (fromMouse !== showAll) { showAll = fromMouse; if (keysReady) applyOctave(); }
     const color = noteColor(midi);
     const k = keyFx.get(note);
     if (k) { k.glow = 1; k.color.copy(color); spawnTrail(k, color); }
@@ -125,9 +131,9 @@ export function createEffects(scene, camera, renderer, getPiano) {
         uniforms: { tDiffuse: { value: null }, tTrails: { value: null }, strength: { value: 1.0 } },
         vertexShader: quadVS, fragmentShader: compositeFS,
       });
-      composer.addPass(compositePass);
       composer.addPass(new UnrealBloomPass(
         new THREE.Vector2(window.innerWidth, window.innerHeight), BLOOM.strength, BLOOM.radius, BLOOM.threshold));
+      composer.addPass(compositePass);
       composer.addPass(new OutputPass());
       ready = true;
     })
@@ -135,13 +141,17 @@ export function createEffects(scene, camera, renderer, getPiano) {
 
   function update(dt) {
     for (const k of keyFx.values()) {
-      if (k.glow > 0.001) {
-        k.glow *= Math.exp(-dt * 4);
-        k.mesh.material.emissive.copy(k.color);
-        k.mesh.material.emissiveIntensity = KEY_GLOW * k.glow;
-      } else if (k.glow !== 0) {
-        k.glow = 0;
-        k.mesh.material.emissive.setRGB(0, 0, 0);
+      k.glow = k.glow > 0.001 ? k.glow * Math.exp(-dt * 4) : 0;
+      const m = k.mesh.material;
+      const hover = k === hovered ? HOVER_GLOW : 0;
+      if (k.glow > 0) {
+        m.emissive.copy(k.color);
+        m.emissiveIntensity = KEY_GLOW * k.glow + hover;
+      } else if (hover) {
+        m.emissive.copy(HOVER_COLOR);
+        m.emissiveIntensity = hover;
+      } else {
+        m.emissive.setRGB(0, 0, 0);
       }
     }
 
@@ -207,7 +217,8 @@ export function createEffects(scene, camera, renderer, getPiano) {
 
   return {
     render,
-    setOctave(o) { octave = o; if (keysReady) applyOctave(); },
+    setOctave(o) { octave = o; showAll = false; if (keysReady) applyOctave(); },
+    setHover(name) { hovered = name ? keyFx.get(name) || null : null; },
     setCity(city) {
       if (disposed || !city) return;
       neon = city.neonMats;
