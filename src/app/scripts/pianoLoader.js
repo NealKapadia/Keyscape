@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {loadAudio} from "./audioLoader";
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 
 export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMat)
 {
@@ -33,7 +35,13 @@ export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMa
 
 export function actuateKey(keyName, piano, listener){
   console.log(piano);
-  piano.keys.get(keyName).rotateZ(-Math.PI/6)
+  piano.keys.get(keyName).rotateZ(-Math.PI/26)
+  realign(piano.keys.get(keyName));
   piano.audioSrc.stop(keyName);
-  piano.audioSrc.start({ note: keyName, duration: 0.4, velocity:80});
+  piano.audioSrc.start({ note: keyName, duration: 0.4, volume: 127, velocity:100});
+}
+
+async function realign(key){
+  await wait(500); 
+  key.rotateZ(Math.PI/26)
 }

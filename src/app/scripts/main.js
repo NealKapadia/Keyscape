@@ -61,7 +61,7 @@ function Three() {
         actuateKey("C"+(octave),piano,listener)
       }else
       if (event.key == 'r'){
-        actuateKey("C#+(octave)",piano,listener) 
+        actuateKey("C#"+(octave),piano,listener) 
       }else
       if (event.key == 'f'){
         actuateKey("D"+(octave),piano,listener)
