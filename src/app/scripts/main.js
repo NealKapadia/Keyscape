@@ -5,6 +5,7 @@ import {loadPiano, actuateKey, actuated} from "./pianoLoader";
 import { loadScene } from "./sceneLoader";
 import { createEffects } from "./effects";
 import { createEnvironments } from "./environments";
+import { createMouse } from "./mouse";
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 export const sustain = {setting:"inactiveDuration", activeDuration:100, inactiveDuration:100}
 
@@ -67,6 +68,7 @@ function Three() {
     controls.enableDamping = true;
     var effects = createEffects(scene, camera, renderer, () => piano);
     var env = createEnvironments(scene, renderer, camera, controls);
+    var mouse = createMouse(renderer, camera, controls, () => piano, listener, effects);
     var animationId;
 
     var animate = function (timestamp) {
@@ -139,6 +141,7 @@ function Three() {
       controls.dispose();
       effects.dispose();
       env.dispose();
+      mouse.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
