@@ -8,18 +8,18 @@ function onLoadProgress(dat){
 export async function loadAudio(pianoObj,listener){   
     const storage = CacheStorage();
     const context = listener.context;
+    const positionalAudio = new THREE.PositionalAudio(listener);
+    const input = context.createGain();
+    positionalAudio.setNodeSource(input);
+    positionalAudio.setRefDistance(5);
     const audioSrc = Soundfont(context,{
         instrument:"acoustic_grand_piano",
         storage,
+        destination: input,
         // onLoadProgress
     });
-    audioSrc.ready.then(() => {
-        pianoObj.audioSrc = audioSrc;
-        const positionalAudio = new THREE.PositionalAudio(listener);
-        positionalAudio.setNodeSource(audioSrc.output);
-        positionalAudio.setRefDistance(5);
-        pianoObj.body.add(positionalAudio);
-        // console.log(pianoObj, audioSrc, context);
-    })
+    await audioSrc.ready;
+    pianoObj.audioSrc = audioSrc;
+    pianoObj.body.add(positionalAudio);
     
 }
