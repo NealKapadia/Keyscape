@@ -22,7 +22,7 @@ function Three() {
     var white = new THREE.MeshBasicMaterial({ color: 0xffffff });
     var piano;
     try {
-      piano = loadPiano(scene,listener,material1,black,white);
+      loadPiano(scene,listener,material1,black,white).then((value) => {piano = value;});
     } catch (error) {
       console.error('Error loading GLB:', error);
     }
@@ -33,6 +33,7 @@ function Three() {
     };
 
     var movement_speed = 0.1;
+    var octave = 5
     document.addEventListener('keydown', function(event) {
       console.log('Key pressed: ' + event.key);
       if (event.key == 'W') {
@@ -48,49 +49,62 @@ function Three() {
         camera.position.x += movement_speed;
       }else
       if (event.key == 'a'){
-        actuateKey("A4",piano.keys)
+        actuateKey("A"+(octave-1),piano,listener)
       }else
       if (event.key == 'w'){
-        actuateKey("A#4",piano.keys) 
+        actuateKey("A#"+(octave-1),piano,listener) 
       }else
       if (event.key == 's'){
-        actuateKey("B4",piano.keys)
+        actuateKey("B"+(octave-1),piano,listener)
       }else
       if (event.key == 'd'){
-        actuateKey("C5",piano.keys)
+        actuateKey("C"+(octave),piano,listener)
       }else
       if (event.key == 'r'){
-        actuateKey("C#5",piano.keys) 
+        actuateKey("C#+(octave)",piano,listener) 
       }else
       if (event.key == 'f'){
-        actuateKey("D5",piano.keys)
+        actuateKey("D"+(octave),piano,listener)
       }else
       if (event.key == 't'){
-        actuateKey("D#5",piano.keys) 
+        actuateKey("D#"+(octave),piano,listener) 
       }else
       if (event.key == 'g'){
-        actuateKey("E5",piano.keys) 
+        actuateKey("E"+(octave),piano,listener) 
       }else
       if (event.key == 'h'){
-        actuateKey("F5",piano.keys) 
+        actuateKey("F"+(octave),piano,listener) 
       }else
       if (event.key == 'u'){
-        actuateKey("F#5",piano.keys) 
+        actuateKey("F#"+(octave),piano,listener) 
       }else
       if (event.key == 'j'){
-        actuateKey("G5",piano.keys) 
+        actuateKey("G"+(octave),piano,listener) 
       }else
       if (event.key == 'i'){
-        actuateKey("G#5",piano.keys) 
+        actuateKey("G#"+(octave),piano,listener) 
       }else
       if (event.key == 'k'){
-        actuateKey("A5",piano.keys) 
+        actuateKey("A"+(octave),piano,listener) 
       }else
       if (event.key == 'o'){
-        actuateKey("A#5",piano.keys) 
+        actuateKey("A#"+(octave),piano,listener) 
       }else
       if (event.key == 'l'){
-        actuateKey("B5",piano.keys) 
+        actuateKey("B"+(octave),piano,listener) 
+      }
+      if (event.key == ';'){
+        actuateKey("C"+(octave+1),piano,listener) 
+      }
+      if (event.key == "ArrowRight"){
+        octave++;
+        octave = octave>7? 7:octave;
+        console.log(octave);
+      }
+      if (event.key == "ArrowLeft"){
+        octave--;
+        octave = octave<1? 1:octave;
+        console.log(octave);
       }
     });
     //start animation loop

@@ -1,28 +1,25 @@
 import * as THREE from 'three';
+import { Soundfont, CacheStorage } from "smplr";
 
-const toneMap = new Map();
-toneMap.set("A",900);
-toneMap.set("A#",1000);
-toneMap.set("B",1100);
-toneMap.set("C",0);
-toneMap.set("C#",100);
-toneMap.set("D",200);
-toneMap.set("D#",300);
-toneMap.set("E",400);
-toneMap.set("F",500);
-toneMap.set("F#",600);
-toneMap.set("G",700);
-toneMap.set("G#",800);
+function onLoadProgress(dat){
+    console.log(dat)
+}
 
-export function loadAudio(keys){
-    const audioLoader = new THREE.AudioLoader();
-    audioLoader.load( 'piano-c5.mp3', function( buffer ) {
-        keys.forEach((keyPair, keyName) => {
-            keyPair[1].setBuffer( buffer );
-	        keyPair[1].setLoop( false );
-	        keyPair[1].setVolume( 0.5 );
-            let detune = (toneMap.get(keyName.substring(0,keyName.length-1)))+1200*(parseInt(keyName.substring(keyName.length-1))-5);
-            keyPair[1].setDetune(detune);
-        });
+export async function loadAudio(pianoObj,listener){   
+    const storage = CacheStorage();
+    const context = listener.context;
+    const audioSrc = Soundfont(context,{
+        instrument:"acoustic_grand_piano",
+        storage,
+        // onLoadProgress
     });
+    audioSrc.ready.then(() => {
+        pianoObj.audioSrc = audioSrc;
+        const positionalAudio = new THREE.PositionalAudio(listener);
+        positionalAudio.setNodeSource(audioSrc.output);
+        positionalAudio.setRefDistance(5);
+        pianoObj.body.add(positionalAudio);
+        // console.log(pianoObj, audioSrc, context);
+    })
+    
 }

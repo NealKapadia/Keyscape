@@ -2,41 +2,38 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {loadAudio} from "./audioLoader";
 
-export function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMat)
+export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMat)
 {
-    let keys = new Map();
-    let piano;
-    let body;
+    const pianoObj = {"scene":null,"body":null,"keys":new Map(), "audioSrc":null}
     const gltfLoader = new GLTFLoader();
-    gltfLoader.load("/Piano.glb", (gltf) => {
-    piano = gltf.scene;
-    piano.traverse( function (child) {
+    await gltfLoader.load("/Piano.glb", (gltf) => {
+    pianoObj.scene = gltf.scene;
+    pianoObj.scene.traverse( function (child) {
       if (child.isMesh) 
       {
         if (child.name == "PianoBody"){
             child.material = pianoMat;
-            body = child;
+            pianoObj.body = child;
         } else {
           if(child.name.includes("#")){
             child.material = blackKeyMat;
           } else {
             child.material = whiteKeyMat;
           }
-          let keySound = new THREE.Audio( listener );
-          keys.set(child.name,[child,keySound]);
+          pianoObj.keys.set(child.name,child);
       }
     }
     });
-    piano.rotateY(-Math.PI / 2);
-    scene.add( piano );
+    loadAudio(pianoObj,listener);
+    pianoObj.scene.rotateY(-Math.PI / 2);
+    scene.add( pianoObj.scene );
   });
-  loadAudio(keys);
-  return {"scene":piano,"body":body,"keys":keys};
+    return pianoObj;
 }
 
-export function actuateKey(keyName, keys){
-  keys.get(keyName)[0].rotateZ(-Math.PI/6)
-  keys.get(keyName)[1].stop();
-  keys.get(keyName)[1].play();
-  console.log(keyName,keys.get(keyName)[1].detune);
+export function actuateKey(keyName, piano, listener){
+  console.log(piano);
+  piano.keys.get(keyName).rotateZ(-Math.PI/6)
+  piano.audioSrc.stop(keyName);
+  piano.audioSrc.start({ note: keyName, duration: 0.4, velocity:80});
 }
