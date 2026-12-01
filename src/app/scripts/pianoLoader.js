@@ -3,11 +3,12 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {loadAudio} from "./audioLoader";
 export const actuated = new Map();
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { platform } from 'os';
 
 // Example: crease angle of 40 degrees
 const creaseAngle = THREE.MathUtils.degToRad(50);
 
-export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMat)
+export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMat, platformMat)
 {
     const pianoObj = {"scene":null,"body":null,"keys":new Map(), "audioSrc":null}
     const gltfLoader = new GLTFLoader();
@@ -20,15 +21,21 @@ export async function loadPiano(scene, listener, pianoMat,blackKeyMat,whiteKeyMa
             child.geometry = toCreasedNormals(child.geometry, creaseAngle);
             child.material = pianoMat;
             pianoObj.body = child;
-        } else {
+        } else if(child.name == "Platform") {
+            child.geometry = toCreasedNormals(child.geometry, creaseAngle);
+            child.material = platformMat;
+            // child.rotation.y = Math.PI;
+            // child.rotation.x = Math.PI/2;
+            pianoObj.platform = child;
+        } else{
           if(child.name.includes("#")){
             child.material = blackKeyMat;
           } else {
             child.material = whiteKeyMat;
           }
           pianoObj.keys.set(child.name,child);
+        }
       }
-    }
     });
     loadAudio(pianoObj,listener);
     pianoObj.scene.rotateY(-Math.PI / 2);

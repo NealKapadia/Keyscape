@@ -16,7 +16,7 @@ export function createMouse(renderer, camera, controls, getPiano, listener, effe
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const hit = raycaster.intersectObjects(targets, false)[0];
-    return hit && hit.object !== piano.body ? hit.object.name : null;
+    return hit && hit.object !== piano.body && hit.object !== piano.platform ? hit.object.name : null;
   }
 
   function play(name) {

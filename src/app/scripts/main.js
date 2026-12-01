@@ -53,12 +53,13 @@ function Three() {
     const listener = new THREE.AudioListener();
     camera.add( listener );
     //three.js stuff
-    var body = new THREE.MeshStandardMaterial({ color: 0x3a1d0a, roughness: 0.3, metalness: 0.1 });
-    var black = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 });
-    var white = new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.5 });
+    var bodyMat = new THREE.MeshStandardMaterial({ color: 0x3a1d0a, roughness: 0.3, metalness: 0.1 });
+    var platformMat = new THREE.MeshStandardMaterial({ color: 0x8c8c8c, roughness: 1 });
+    var blackMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4 });
+    var whiteMat = new THREE.MeshStandardMaterial({ color: 0xf5f5f0, roughness: 0.5 });
     var piano;
     try {
-      loadPiano(scene,listener,body,black,white).then((value) => {piano = value;});
+      loadPiano(scene,listener,bodyMat,blackMat,whiteMat,platformMat).then((value) => {piano = value;});
     } catch (error) {
       console.error('Error loading GLB:', error);
     }
